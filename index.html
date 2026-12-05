@@ -6449,5 +6449,67 @@ applyGM = function(){
 loadArcanaAssignments();
 </script>
 <script>(function(){var b=document.getElementById('theme-btn');if(!b)return;function cur(){return document.documentElement.getAttribute('data-theme')==='dark'?'dark':'light';}function paint(){var d=cur()==='dark';b.textContent=d?'Light Mode':'Dark Mode';b.setAttribute('aria-pressed',d?'true':'false');}b.addEventListener('click',function(){var n=cur()==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',n);try{localStorage.setItem('stonetop-theme',n);}catch(e){}paint();});paint();})();</script>
+<script>
+/* Save Steading button in the pinned bar, next to the search box. The steading tracker
+   auto-saves on each click through the signed-in session, and those writes can be refused
+   without any sign on the page. This button saves on demand through a session-free client
+   (the site tables are open to the public key by design), then reads the row back and
+   only says Saved when the change is really there. */
+(function(){
+  var bar = document.getElementById("gsearch-bar");
+  if (!bar || document.getElementById("st-save-btn")) return;
+  bar.style.flexWrap = "wrap";
+  var btn = document.createElement("button");
+  btn.type = "button"; btn.id = "st-save-btn"; btn.className = "btn"; btn.textContent = "Save Steading"; btn.style.flex = "none";
+  var status = document.createElement("span");
+  status.id = "st-save-status"; status.className = "note"; status.setAttribute("role", "status"); status.style.flex = "none";
+  bar.appendChild(btn); bar.appendChild(status);
+  function say(t){ status.textContent = t; }
+  function canEdit(){ return !!(window.isGM || window.canEdit); }
+  btn.addEventListener("click", function(){
+    if (!canEdit()){ say("Sign in as GM first, then save."); return; }
+    if (!window.supabase || typeof SUPABASE_URL === "undefined" || !SUPABASE_URL){ say("Save failed: the database connection is not loaded."); return; }
+    say("Saving...");
+    var client;
+    try { client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth:{ persistSession:false, autoRefreshToken:false, detectSessionInUrl:false, storageKey:"stonetop-save" } }); }
+    catch(e){ say("Save failed: could not open a database connection."); return; }
+    var record = { v:2, problems:steading.problems, log:steading.log, fortunes:steading.fortunes, surplus:steading.surplus, size:steading.size, debilities:steading.debilities, improvements:steading.improvements };
+    var payload = { prosperity:steading.prosperity, population:steading.population, defenses:steading.defenses, problems:JSON.stringify(record), updated_at:new Date().toISOString() };
+    function saved(){ say("Saved " + new Date().toLocaleTimeString([], { hour:"numeric", minute:"2-digit" }) + "."); }
+    function verify(id){
+      client.from("steading_state").select("id,updated_at").eq("id", id).then(function(res){
+        if (res.error){ say("Save failed: could not confirm the save (" + res.error.message + ")."); return; }
+        if (res.data && res.data.length){
+          var got = new Date(res.data[0].updated_at).getTime();
+          var sent = new Date(payload.updated_at).getTime();
+          if (Math.abs(got - sent) < 5000){ saved(); return; }
+        }
+        say("Save did not land. Refresh the page and try again.");
+      });
+    }
+    function doUpdate(id){
+      client.from("steading_state").update(payload).eq("id", id).select().then(function(res){
+        if (res.error){ say("Save failed: " + res.error.message); return; }
+        if (!res.data || !res.data.length){ say("Save did not land: the database refused the change."); return; }
+        verify(id);
+      });
+    }
+    if (typeof steadingRowId !== "undefined" && steadingRowId){ doUpdate(steadingRowId); }
+    else {
+      client.from("steading_state").select("id").order("id", { ascending:true }).limit(1).then(function(res){
+        if (res.error){ say("Save failed: " + res.error.message); return; }
+        if (res.data && res.data.length){ steadingRowId = res.data[0].id; doUpdate(steadingRowId); }
+        else {
+          client.from("steading_state").insert(payload).select().then(function(r2){
+            if (r2.error){ say("Save failed: " + r2.error.message); return; }
+            if (r2.data && r2.data[0]){ steadingRowId = r2.data[0].id; saved(); }
+            else say("Save did not land. Refresh the page and try again.");
+          });
+        }
+      });
+    }
+  });
+})();
+</script>
 </body>
 </html>
