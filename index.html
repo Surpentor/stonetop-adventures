@@ -21,6 +21,14 @@
   --ink:#221d13; --muted:#55482e; --faint:#7d6c4a; --gold:#8a6d1f; --gold2:#221d13; --rust:#9c3418;
   --chip:#eee4cb; --good:#4d6b2a; --inkline:#221d13;
 }
+html[data-theme="dark"]{
+  --bg:#161310; --bg2:#0f0d0a; --panel:#211c15; --panel2:#2a2317; --line:#6b5c3e;
+  --ink:#ede1c3; --muted:#c7b68f; --faint:#a08e68; --gold:#d9a83f; --gold2:#ede1c3; --rust:#e07856;
+  --chip:#2e2719; --good:#a9c46e; --inkline:#ede1c3;
+}
+html[data-theme="dark"] input[type="text"],html[data-theme="dark"] input[type="number"],html[data-theme="dark"] input[type="email"],html[data-theme="dark"] input[type="password"],html[data-theme="dark"] select,html[data-theme="dark"] textarea,html[data-theme="dark"] pre,html[data-theme="dark"] .pbbox,html[data-theme="dark"] .gm-addq,html[data-theme="dark"] .site-editor,html[data-theme="dark"] .shop-card,html[data-theme="dark"] .vault-body code{background:#1b1712}
+html[data-theme="dark"] .ev2.now .ev2-card,html[data-theme="dark"] .tlhead[aria-selected="true"],html[data-theme="dark"] .tm-item[aria-current="true"]{background:#33291a}
+html[data-theme="dark"] img{filter:brightness(.92) contrast(1.02)}
 
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
@@ -532,6 +540,7 @@ body.site-editing [data-site-key].site-editing-now{outline:2px solid var(--rust)
   #tl-progress-fill{transition:none}
 }
 </style>
+<script>(function(){try{var t=localStorage.getItem('stonetop-theme');if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t);}}catch(e){}})();</script>
 </head>
 <body>
 <header class="hero">
@@ -552,6 +561,7 @@ body.site-editing [data-site-key].site-editing-now{outline:2px solid var(--rust)
   <button role="tab" data-tab="steading" aria-selected="false">Steading</button>
   <button role="tab" data-tab="review" id="tab-review" aria-selected="false" hidden>GM Review</button>
   <button type="button" id="gm-btn" aria-expanded="false">Sign In</button>
+  <button type="button" id="theme-btn" aria-pressed="false" title="Switch between light and dark mode">Dark Mode</button>
 </nav>
 <div id="gsearch-bar">
   <label class="fl" for="gsearch" style="margin:0">Search</label>
@@ -6438,5 +6448,6 @@ applyGM = function(){
 };
 loadArcanaAssignments();
 </script>
+<script>(function(){var b=document.getElementById('theme-btn');if(!b)return;function cur(){return document.documentElement.getAttribute('data-theme')==='dark'?'dark':'light';}function paint(){var d=cur()==='dark';b.textContent=d?'Light Mode':'Dark Mode';b.setAttribute('aria-pressed',d?'true':'false');}b.addEventListener('click',function(){var n=cur()==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',n);try{localStorage.setItem('stonetop-theme',n);}catch(e){}paint();});paint();})();</script>
 </body>
 </html>
