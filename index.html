@@ -3344,7 +3344,7 @@ function loadVault(){
    until a table exists, its records are kept for this sitting
    only, which the page says plainly, with the one-time setup
    for access_requests spelled out in GM Review. */
-var GM_EMAILS = [];
+var GM_EMAILS = ["mjpisani@gmail.com"];
 var playerRegistry = [];
 var registryOk = false;
 var accessRequests = [];
@@ -3371,7 +3371,7 @@ function computeRoles(){
       var row = null;
       playerRegistry.forEach(function(r){ if (String(r.email || "").toLowerCase() === email) row = r; });
       if (row){ window.isPlayer = true; window.playerApproved = !!row.approved; }
-      else { window.isGM = true; }
+      else { window.isPlayer = true; window.playerApproved = false; }
     }
   }
   window.canEdit = !!(window.isGM || window.playerApproved);
@@ -6509,6 +6509,52 @@ loadArcanaAssignments();
       });
     }
   });
+})();
+</script>
+<script>
+/* Create account form in the sign-in panel. Players make their own account with
+   email and password (Supabase sends a confirmation link; the project's Site URL
+   points back here), then sign in and use Request access so the GM can approve
+   them in GM Review. New accounts land as unapproved players: GM access is
+   pinned by email in GM_EMAILS, not by the absence of a register row. */
+(function(){
+  var panel = document.getElementById("gm-panel");
+  var form = document.getElementById("gm-form");
+  if (!panel || !form || document.getElementById("su-form")) return;
+  var wrap = document.createElement("div");
+  wrap.id = "su-wrap";
+  wrap.style.marginTop = "18px";
+  wrap.innerHTML = "<h3 style='margin:0 0 6px'>New to the table? Create your account</h3>" +
+    "<p class='note' style='margin:0 0 10px;max-width:760px'>Make your own account with your email and a password. You will get a confirmation link by email. Once you have signed in, use Request access on this page and the GM will approve you.</p>";
+  var f = document.createElement("form");
+  f.id = "su-form";
+  f.innerHTML = "<div class='fld'><label class='fl' for='su-email'>Email</label><input type='email' id='su-email' autocomplete='email' placeholder='you@example.com'></div>" +
+    "<div class='fld'><label class='fl' for='su-pass'>Password</label><input type='password' id='su-pass' autocomplete='new-password' placeholder='Choose a password'></div>" +
+    "<div class='fld'><label class='fl' for='su-pass2'>Password again</label><input type='password' id='su-pass2' autocomplete='new-password' placeholder='The same password again'></div>" +
+    "<button class='btn' type='submit'>Create account</button> <span class='note' id='su-note' role='status'></span>";
+  wrap.appendChild(f);
+  form.parentNode.insertBefore(wrap, form.nextSibling);
+  function say(t){ document.getElementById("su-note").textContent = t; }
+  f.addEventListener("submit", function(evt){
+    evt.preventDefault();
+    if (typeof sb === "undefined" || !sb || !sb.auth){ say("Live sync is not connected, so accounts cannot be created right now."); return; }
+    var email = document.getElementById("su-email").value.trim();
+    var p1 = document.getElementById("su-pass").value;
+    var p2 = document.getElementById("su-pass2").value;
+    if (!email || !p1){ say("Enter your email and a password."); return; }
+    if (p1 !== p2){ say("The two passwords do not match."); return; }
+    say("Creating your account...");
+    sb.auth.signUp({ email:email, password:p1, options:{ emailRedirectTo: window.location.origin + window.location.pathname } }).then(function(res){
+      if (res.error){ say("Could not create the account: " + res.error.message); return; }
+      document.getElementById("su-pass").value = ""; document.getElementById("su-pass2").value = "";
+      if (res.data && res.data.session){ say("Account created and you are signed in. Now use Request access on this page so the GM can approve you."); }
+      else { say("Account created. Check your email for the confirmation link, then come back, sign in, and use Request access so the GM can approve you. If that email already had an account, just sign in instead."); }
+    });
+  });
+  setInterval(function(){
+    var signedIn = form.hidden;
+    wrap.hidden = !!signedIn;
+  }, 1000);
 })();
 </script>
 </body>
